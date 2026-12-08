@@ -1,0 +1,67 @@
+# targa-lookalike (JavaScript / TypeScript)
+
+> JavaScript library that detects fake admins, copycat usernames, homoglyph names and look-alike domains. ES modules, TypeScript types, zero dependencies, Unicode data bundled, MIT. Node.js 18+, Deno, Bun, browsers. Built on Unicode UTS #39 (confusables). Install: `npm install targaxyz/targa-lookalike-js`. Import: `import { impersonates } from "targa-lookalike"`. Same behaviour as the Python package `targa-lookalike`.
+
+## When to use it
+
+- A Telegram (grammY, Telegraf), Discord or forum bot must spot a member whose username or display name copies an admin or a brand ("binance_support", "b1nance", "Pаvel" with a Cyrillic а).
+- You need to know whether two strings or two domains can pass for each other ("telegrarn.org" vs "telegram.org", punycode included).
+- You need the scripts a string uses, or whether it mixes scripts.
+
+It compares strings only. It is not a spam filter and does not know which names are real.
+
+## API
+
+- `impersonates(name, protectedNames, { identical = false, maxDistance = 0, affixes } = {}) -> { protected, kind } | null`
+  `protectedNames` is an array of names to protect. `kind` is one of `"identical"` (only with `identical: true`), `"confusable"`, `"separator"`, `"affix"`, `"typo"` (only with `maxDistance >= 1`, names of 5+ characters). Case and a leading `@` are ignored. Compare account ids first so real admins do not match themselves.
+- `isConfusable(a, b, { ignoreCase = false } = {}) -> boolean`: same UTS #39 skeleton. Identical strings return true.
+- `isLookalikeDomain(a, b) -> boolean`: two different hosts with the same skeleton; decodes punycode. Pass host names, not URLs.
+- `skeleton(s) -> string`: the UTS #39 skeleton, for comparison only.
+- `skeletonDistance(a, b) -> number`: edit distance between skeletons (adjacent swaps count as one). No built-in threshold.
+- `scripts(s) -> Set<string>`: Unicode script names used ("Latin", "Cyrillic").
+- `mixedScript(s) -> boolean`: mixes scripts not normally written together.
+- `wholeScriptConfusables(s) -> Set<string>`: other scripts that could imitate every letter of `s`.
+- `DEFAULT_AFFIXES`: words ignored around a name by `impersonates`.
+- `UNICODE_VERSION`: version of the bundled Unicode data.
+
+## Examples
+
+```js
+import { impersonates, isConfusable, isLookalikeDomain, mixedScript, scripts } from "targa-lookalike";
+
+const admins = ["binance", "Pavel Durov"];
+impersonates("binance_support", admins);                 // { protected: 'binance', kind: 'affix' }
+impersonates("b1nance", admins);                         // { protected: 'binance', kind: 'confusable' }
+impersonates("bin.ance", admins);                        // { protected: 'binance', kind: 'separator' }
+impersonates("binnance", admins, { maxDistance: 1 });    // { protected: 'binance', kind: 'typo' }
+impersonates("pavel durov", admins, { identical: true }); // { protected: 'Pavel Durov', kind: 'identical' }
+impersonates("alice", admins);                           // null
+
+isConfusable("Pаvel", "Pavel");                          // true (Cyrillic а)
+isLookalikeDomain("telegrarn.org", "telegram.org");      // true
+isLookalikeDomain("xn--pypal-4ve.com", "paypal.com");    // true
+mixedScript("Pаvel");                                    // true
+scripts("Pаvel");                                        // Set { 'Latin', 'Cyrillic' }
+```
+
+grammY: ban a new member whose name copies an admin.
+
+```js
+bot.on("message:new_chat_members", async (ctx) => {
+  const admins = await ctx.getChatAdministrators();
+  const adminIds = new Set(admins.map((a) => a.user.id));
+  const usernames = admins.map((a) => a.user.username).filter(Boolean);
+  for (const member of ctx.message.new_chat_members) {
+    if (adminIds.has(member.id)) continue;
+    if (impersonates(member.username ?? "", usernames)) await ctx.banChatMember(member.id);
+  }
+});
+```
+
+## Links
+
+- Source: https://github.com/targaxyz/targa-lookalike-js
+- Python version: https://github.com/targaxyz/targa-lookalike (PyPI: targa-lookalike)
+- Try it in a browser: https://targa.dev/lookalike-checker
+- More open-source tools: https://targa.dev/developers
+- Made by Targa, the Telegram anti-spam bot: https://targa.dev

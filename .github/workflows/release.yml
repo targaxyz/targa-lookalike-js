@@ -1,0 +1,22 @@
+# Publishes to npm when a version tag (v0.2.0, ...) is pushed. Uses npm trusted
+# publishing: no token is stored anywhere. The package must first be linked to
+# this repository and workflow in its settings on npmjs.com.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm test
+      - run: npm publish --access public
