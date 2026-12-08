@@ -31,11 +31,10 @@ Python version.
 ## Install
 
 ```sh
-npm install targaxyz/targa-lookalike-js
+npm install targa-lookalike
 ```
 
-This installs from GitHub; the package has no build step. It is not on the
-npm registry yet.
+It is on npm as [`targa-lookalike`](https://www.npmjs.com/package/targa-lookalike) and works with pnpm, yarn, Bun and Deno (`npm:targa-lookalike`).
 
 ## Example
 

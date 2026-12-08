@@ -1,6 +1,6 @@
 # targa-lookalike (JavaScript / TypeScript)
 
-> JavaScript library that detects fake admins, copycat usernames, homoglyph names and look-alike domains. ES modules, TypeScript types, zero dependencies, Unicode data bundled, MIT. Node.js 18+, Deno, Bun, browsers. Built on Unicode UTS #39 (confusables). Install: `npm install targaxyz/targa-lookalike-js`. Import: `import { impersonates } from "targa-lookalike"`. Same behaviour as the Python package `targa-lookalike`.
+> JavaScript library that detects fake admins, copycat usernames, homoglyph names and look-alike domains. ES modules, TypeScript types, zero dependencies, Unicode data bundled, MIT. Node.js 18+, Deno, Bun, browsers. Built on Unicode UTS #39 (confusables). Install: `npm install targa-lookalike`. Import: `import { impersonates } from "targa-lookalike"`. Same behaviour as the Python package `targa-lookalike`.
 
 ## When to use it
 
