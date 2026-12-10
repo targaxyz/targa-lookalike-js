@@ -99,7 +99,7 @@ for _ in range(600):
 domains = []
 hosts = HOSTS + [swap(h, 1) for h in HOSTS[:8]] + [swap(h, 2) for h in HOSTS[:8]]
 hosts += [h.encode("idna").decode("ascii") for h in ["pаypal.com", "tеlеgram.org", "gооgle.com", "bіnance.com"]]
-hosts += ["paypaI.com", "PayPaI.com", "PAYPAL.COM", "teIegram.org", "telegrarn\u3002org", "telegram\uff0eorg", "XN--PYPAL-4VE\uff61COM"]
+hosts += ["paypaI.com", "PayPaI.com", "PAYPAL.COM", "teIegram.org", "telegrarn\u3002org", "telegram\uff0eorg", "XN--PYPAL-4VE\uff61COM", "TEIEGRAM.ORG", "teIegraM.org", "GOOGIE.COM"]
 for a in hosts:
     for b in hosts:
         domains.append({"a": a, "b": b, "lookalike": tl.is_lookalike_domain(a, b)})

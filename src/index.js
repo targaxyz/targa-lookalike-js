@@ -288,7 +288,11 @@ function host(domain, fold = true) {
 }
 
 // "I" and "l" are confusable only before lower-casing ("i" is not "l").
-const domainKeys = (domain) => new Set([skeleton(host(domain)), casefold(skeleton(host(domain, false)))]);
+// The as-written key takes the skeleton again after lower-casing, so an
+// upper-case letter whose lower-case form has a mapping ("M" -> "m" -> "rn")
+// still gets it: "TEIEGRAM.ORG" matches "telegram.org".
+const domainKeys = (domain) =>
+  new Set([skeleton(host(domain)), skeleton(casefold(skeleton(host(domain, false))))]);
 
 /**
  * True when two different domain names look the same.

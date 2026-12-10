@@ -213,6 +213,11 @@ test("capital i spoof", () => {
   // UTS #39 makes the capital I, not the lower-case i, confusable with l.
   assert.ok(tl.isLookalikeDomain("paypaI.com", "paypal.com"));
   assert.ok(tl.isLookalikeDomain("teIegram.org", "telegram.org"));
+  // Upper-case letters elsewhere in the name still get their own mapping.
+  assert.ok(tl.isLookalikeDomain("TEIEGRAM.ORG", "telegram.org"));
+  assert.ok(tl.isLookalikeDomain("teIegraM.org", "telegram.org"));
+  assert.ok(tl.isLookalikeDomain("telegram.org", "TEIEGRAM.ORG"));
+  assert.ok(!tl.isLookalikeDomain("TELEGRAM.ORG", "telegram.org"));
   assert.ok(tl.isLookalikeDomain("PayPaI.com", "paypal.com"));
   assert.ok(!tl.isLookalikeDomain("PAYPAL.COM", "paypal.com"));
 });
