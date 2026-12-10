@@ -67,6 +67,8 @@ for name in NAMES:
     for v in variants(name):
         if v not in strings:
             strings.append(v)
+# Long runs of affixes around a name (cores are kept as positions, not listed).
+strings += ["thebotceomod" * 20 + "binance" + "modthe" * 20, "real_the_support_binnance_official_team_24", "botbotbotbot" * 30]
 
 single = [
     {
@@ -97,6 +99,7 @@ for _ in range(600):
 domains = []
 hosts = HOSTS + [swap(h, 1) for h in HOSTS[:8]] + [swap(h, 2) for h in HOSTS[:8]]
 hosts += [h.encode("idna").decode("ascii") for h in ["pаypal.com", "tеlеgram.org", "gооgle.com", "bіnance.com"]]
+hosts += ["paypaI.com", "PayPaI.com", "PAYPAL.COM", "teIegram.org", "telegrarn\u3002org", "telegram\uff0eorg", "XN--PYPAL-4VE\uff61COM"]
 for a in hosts:
     for b in hosts:
         domains.append({"a": a, "b": b, "lookalike": tl.is_lookalike_domain(a, b)})

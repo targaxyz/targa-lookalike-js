@@ -268,12 +268,16 @@ function punycodeDecode(input) {
   return String.fromCodePoint(...out);
 }
 
-function host(domain) {
-  const name = casefold(strip(domain).replace(/\.+$/, ""));
+// Label separators that host parsing (UTS #46) reads as ".".
+const DOTS = /[\u3002\uff0e\uff61]/g;
+
+function host(domain, fold = true) {
+  let name = strip(domain).replace(DOTS, ".").replace(/\.+$/, "");
+  if (fold) name = casefold(name);
   return name
     .split(".")
     .map((label) => {
-      if (!label.startsWith("xn--")) return label;
+      if (label.slice(0, 4).toLowerCase() !== "xn--") return label;
       try {
         return punycodeDecode(label.slice(4));
       } catch {
@@ -283,19 +287,25 @@ function host(domain) {
     .join(".");
 }
 
+// "I" and "l" are confusable only before lower-casing ("i" is not "l").
+const domainKeys = (domain) => new Set([skeleton(host(domain)), casefold(skeleton(host(domain, false)))]);
+
 /**
  * True when two different domain names look the same.
  *
- * Both hosts are lower-cased, a trailing dot is dropped and punycode labels
- * ("xn--...") are decoded before their skeletons are compared, so
- * "telegrarn.org" matches "telegram.org" and "xn--pypal-4ve.com" matches
- * "paypal.com". The same domain written twice returns false. Pass bare host
- * names, not URLs.
+ * A trailing dot is dropped, ideographic and fullwidth dots ("。") read as
+ * ".", and punycode labels ("xn--...") are decoded before skeletons are
+ * compared, so "telegrarn.org" matches "telegram.org" and
+ * "xn--pypal-4ve.com" matches "paypal.com". Each host is compared both
+ * lower-cased and as written (its skeleton lower-cased after), so
+ * "paypaI.com" with a capital i matches "paypal.com". The same domain written
+ * twice, in any case, returns false. Pass bare host names, not URLs.
  */
 export function isLookalikeDomain(a, b) {
-  const ha = host(a);
-  const hb = host(b);
-  return ha !== hb && skeleton(ha) === skeleton(hb);
+  if (host(a) === host(b)) return false;
+  const ka = domainKeys(a);
+  for (const k of domainKeys(b)) if (ka.has(k)) return true;
+  return false;
 }
 
 // --- distance ----------------------------------------------------------------
@@ -356,19 +366,63 @@ const fold = (s) => casefold(skeleton(casefold(s))).replaceAll("l", "i");
 /** `s` without separators (underscores, dots, spaces, dashes, emoji...). */
 const squash = (s) => s.replace(/[^\p{L}\p{N}]/gu, "");
 
-/** `key` and everything left of it after taking affixes off either end. */
-function coresOf(key, affixKeys, seen) {
-  const todo = [key];
-  while (todo.length) {
-    const k = todo.pop();
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    for (const a of affixKeys) {
-      if (k.length > a.length) {
-        if (k.startsWith(a)) todo.push(k.slice(a.length));
-        if (k.endsWith(a)) todo.push(k.slice(0, -a.length));
+/**
+ * `key` and everything left of it after taking affixes off either end.
+ *
+ * Each such core is key[i:j] (in code points), where key[:i] and key[j:] are
+ * runs of affixes and i < j. Only those positions are kept: listing every
+ * core would take time cubic in the length of `key`.
+ */
+class Cores {
+  constructor(key, affixKeys) {
+    const k = [...key];
+    const affixes = affixKeys.map((a) => [...a]);
+    const at = (a, i) => a.every((ch, n) => k[i + n] === ch);
+    const n = k.length;
+    const starts = new Set([0]);
+    for (const todo = [0]; todo.length; ) {
+      const i = todo.pop();
+      for (const a of affixes) {
+        const next = i + a.length;
+        if (next < n && !starts.has(next) && at(a, i)) {
+          starts.add(next);
+          todo.push(next);
+        }
       }
     }
+    const ends = new Set([n]);
+    for (const todo = [n]; todo.length; ) {
+      const j = todo.pop();
+      for (const a of affixes) {
+        const next = j - a.length;
+        if (next > 0 && !ends.has(next) && at(a, next)) {
+          ends.add(next);
+          todo.push(next);
+        }
+      }
+    }
+    this.key = k;
+    this.starts = n ? [...starts].sort((x, y) => x - y) : [];
+    this.ends = ends;
+  }
+
+  has(core) {
+    const c = [...core];
+    return this.starts.some((i) => this.ends.has(i + c.length) && c.every((ch, m) => this.key[i + m] === ch));
+  }
+
+  /** A core 1 to `maxDistance` edits from `word`; only cores whose length is
+   * within `maxDistance` of it can be. */
+  near(word, maxDistance) {
+    const size = [...word].length;
+    for (const i of this.starts) {
+      for (let j = Math.max(i + 1, i + size - maxDistance); j <= i + size + maxDistance; j++) {
+        if (!this.ends.has(j)) continue;
+        const d = osa(this.key.slice(i, j).join(""), word);
+        if (d > 0 && d <= maxDistance) return true;
+      }
+    }
+    return false;
   }
 }
 
@@ -405,8 +459,7 @@ export function impersonates(name, protectedNames, { identical = false, maxDista
   const candFold = fold(cand);
   const squashed = squash(cand);
   const candSq = fold(squashed);
-  const cores = new Set();
-  for (const v of [squashed, squashed.replace(/^[0-9]+|[0-9]+$/g, "")]) coresOf(fold(v), affixKeys, cores);
+  const cores = [...new Set([squashed, squashed.replace(/^[0-9]+|[0-9]+$/g, "")])].map((v) => new Cores(fold(v), affixKeys));
   let typo = null;
   for (const original of protectedNames) {
     const prot = plain(original);
@@ -419,15 +472,9 @@ export function impersonates(name, protectedNames, { identical = false, maxDista
     const protSq = fold(squash(prot));
     if (!protSq) continue;
     if (candSq === protSq) return match(original, "separator");
-    if (cores.has(protSq)) return match(original, "affix");
+    if (cores.some((c) => c.has(protSq))) return match(original, "affix");
     if (typo === null && maxDistance > 0 && [...protSq].length >= 5) {
-      for (const core of cores) {
-        const d = osa(core, protSq);
-        if (d > 0 && d <= maxDistance) {
-          typo = match(original, "typo");
-          break;
-        }
-      }
+      if (cores.some((c) => c.near(protSq, maxDistance))) typo = match(original, "typo");
     }
   }
   return typo;

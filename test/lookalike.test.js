@@ -208,3 +208,28 @@ test("impersonates: exact match wins over typo", () => {
     kind: "affix",
   });
 });
+
+test("capital i spoof", () => {
+  // UTS #39 makes the capital I, not the lower-case i, confusable with l.
+  assert.ok(tl.isLookalikeDomain("paypaI.com", "paypal.com"));
+  assert.ok(tl.isLookalikeDomain("teIegram.org", "telegram.org"));
+  assert.ok(tl.isLookalikeDomain("PayPaI.com", "paypal.com"));
+  assert.ok(!tl.isLookalikeDomain("PAYPAL.COM", "paypal.com"));
+});
+
+test("ideographic and fullwidth dots", () => {
+  assert.ok(tl.isLookalikeDomain("telegrarn。org", "telegram.org"));
+  assert.ok(tl.isLookalikeDomain("telegrarn．org", "telegram.org"));
+  assert.ok(tl.isLookalikeDomain("xn--pypal-4ve｡com", "paypal.com"));
+  assert.ok(!tl.isLookalikeDomain("telegram。org", "telegram.org"));
+});
+
+test("long names stay fast", () => {
+  const words = ["the", "bot", "ceo", "mod"];
+  const junk = Array.from({ length: 400 }, (_, i) => words[(i * 7 + (i >> 2)) % 4]).join("");
+  const start = performance.now();
+  assert.equal(tl.impersonates(junk, ["binance"], { maxDistance: 2 }), null);
+  assert.deepEqual({ ...tl.impersonates(junk + "binance" + junk, ["binance"]) }, { protected: "binance", kind: "affix" });
+  assert.deepEqual({ ...tl.impersonates(junk + "binanse" + junk, ["binance"], { maxDistance: 1 }) }, { protected: "binance", kind: "typo" });
+  assert.ok(performance.now() - start < 1000);
+});

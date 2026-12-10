@@ -53,6 +53,7 @@ mixedScript("Pаvel");                                // true
 scripts("Pаvel");                                    // Set { 'Latin', 'Cyrillic' }
 isLookalikeDomain("telegrarn.org", "telegram.org");  // true: "rn" reads as "m"
 isLookalikeDomain("xn--pypal-4ve.com", "paypal.com"); // true (punycode)
+isLookalikeDomain("paypaI.com", "paypal.com");        // true (capital i)
 ```
 
 ## API
