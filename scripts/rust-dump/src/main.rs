@@ -367,7 +367,7 @@ fn main() {
         the finding is the Rust serde form, the score the f32 as Rust prints it. registrable: [input, registrable_domain(input)].";
     println!("{{");
     println!("\"about\": {},", json!(about));
-    println!("\"crate\": \"targa-lookalike 0.3.0\",");
+    println!("\"crate\": \"targa-lookalike 0.3.1\",");
     println!("\"public_suffix_list\": {},", json!(targa_lookalike::PUBLIC_SUFFIX_LIST_VERSION));
     println!("\"corpora\": {},", Value::Object(counts));
     println!("\"lists\": {},", lines(&out.lists));
