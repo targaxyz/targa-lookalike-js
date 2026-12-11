@@ -66,7 +66,7 @@ const modes = (rows) => ["name", "username", "domain"].map((m) => rows.filter((r
 const pct = (k, n) => `${((100 * k) / n).toFixed(1)}%`;
 
 test("innocent pairs give no confident finding", () => {
-  const rows = json("./innocent.json").pairs;
+  const rows = json("./data/innocent.json").pairs;
   assert.ok(rows.length >= 300 && modes(rows).every((n) => n >= 80));
   let [silent, low, known] = [0, 0, 0];
   const wrong = [];
@@ -88,7 +88,7 @@ test("innocent pairs give no confident finding", () => {
 });
 
 test("lookalikes are found with the expected reason", () => {
-  const rows = json("./lookalikes.json").pairs;
+  const rows = json("./data/lookalikes.json").pairs;
   assert.ok(rows.length >= 300 && modes(rows).every((n) => n >= 80));
   let [found, reason, confident, known] = [0, 0, 0, 0];
   const wrong = [];
@@ -245,14 +245,14 @@ test("decoration is not a hidden character", () => {
 });
 
 test("domains are judged by registrable domain", () => {
-  const list = new Protected(["acme.co.uk", "https://www.example.org/about", "hr@initech.com"]);
+  const list = new Protected(["acme.co.uk", "https://www.example.org/about", "hr@example.net"]);
   assert.equal(list.checkDomain("acme.co.uk"), null);
   assert.equal(list.checkDomain("jobs.eu.acme.co.uk"), null);
   assert.equal(list.checkDomain("HTTPS://Example.ORG:443/x?y#z"), null);
-  assert.equal(list.checkDomain("mail.initech.com"), null);
-  assert.deepEqual(summary(list.checkDomain("acme.org.uk")), ["acme.co.uk", "tld_swap", "low"]);
-  assert.deepEqual(summary(list.checkDomain("acme.co.uk.example.net")), ["acme.co.uk", "brand_in_subdomain", "high"]);
-  assert.deepEqual(summary(list.checkDomain("initech-careers.com")), ["hr@initech.com", "combined_domain", "medium"]);
+  assert.equal(list.checkDomain("mail.example.net"), null);
+  assert.deepEqual(summary(list.checkDomain("acme.ltd.uk")), ["acme.co.uk", "tld_swap", "low"]);
+  assert.deepEqual(summary(list.checkDomain("acme.co.uk.example.com")), ["acme.co.uk", "brand_in_subdomain", "high"]);
+  assert.deepEqual(summary(list.checkDomain("example-careers.com")), ["https://www.example.org/about", "combined_domain", "medium"]);
   assert.equal(registrableDomain("a.b.test.ck"), "b.test.ck");
   assert.equal(registrableDomain("a.www.ck"), "www.ck");
   assert.equal(registrableDomain("https://login.acme.co.uk/x"), "acme.co.uk");
@@ -298,7 +298,7 @@ test("scores rank closer copies higher", () => {
   assert.ok(score("Pavel Durov Support") > score("Pave1 Durov Support"));
   assert.ok(score("Pavel Durrov") > score("Pavel Durrov Support"));
   score = (domain) => list.domainDetail(domain).score;
-  assert.ok(score("acme.co") > score("acme-login.com"));
+  assert.ok(score("acme.cm") > score("acme-login.com"));
   assert.ok(score("acme-login.com") > score("acme-anything.com"));
   assert.equal(list.nameDetail("Pаvel Durov").score, 0.95);
   assert.equal(new Protected(["binance"]).usernameDetail("b1nance_support").score, 0.65999997);
@@ -342,7 +342,7 @@ test("findings can be placed in a profile, as targa-profile does", () => {
   hit.field = "display_name";
   assert.equal(list.checkName("Examp1e Support").field, undefined);
   assert.equal(list.checkDomain("examp1e.com").reasons[0].code, "digit_substitution");
-  assert.equal(list.checkDomain("https://example.com@evil.io/x").reasons[0].code, "brand_in_userinfo");
+  assert.equal(list.checkDomain("https://example.com@evil.example/x").reasons[0].code, "brand_in_userinfo");
   assert.equal(list.checkUsername("examp1e_support").value, "Example Support");
   assert.equal(list.checkDomain("example.com"), null);
 });

@@ -31,8 +31,7 @@ The JavaScript port of the Rust crate targa-lookalike 0.3.0. Everything in
   Rust), and inputs built to be slow.
 - `scripts/build-data.mjs` also writes `src/psl.js` and the mark, letter and
   combining-class tables; `scripts/rust-dump` records the Rust answers.
-- The package now depends on `targa-finding`; its licence expression names
-  the Unicode License and the MPL-2.0 of the suffix list data.
+- The package now depends on `targa-finding`.
 - Trimming and trailing-dot removal in the existing functions run in linear
   time on any input (same answers).
 

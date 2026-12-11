@@ -103,7 +103,7 @@ test("protected checks are bounded on long and hostile input", () => {
     `https://acme.com/${r("a", n)}`,
     `xn--${r("a", n)}.com`,
     `xn--${r("a", 100)}-${r("9", 100)}.com`,
-    `${r("a.", 120)}.acme.com.evil.io`,
+    `${r("a.", 120)}.acme.com.evil.example`,
     `${r("1", 60)}binance${r("1", 60)}`,
     `${r("the", 20)}binanse${r("bot", 20)}`,
     // Separators and spaces that make a regular expression backtrack.
@@ -153,8 +153,8 @@ test("checking does not slow down with the length of the list", () => {
     "binanse",
     "official.binance.team",
     "someone_else_entirely",
-    "acme-careers.com",
-    "acme.com.evil.io",
+    "acme-careers.net",
+    "acme.com.evil.example",
     "unrelated-domain.example",
   ];
   let list;
@@ -167,6 +167,6 @@ test("checking does not slow down with the length of the list", () => {
   });
   assert.equal(list.checkUsername("b1nance_support").value, "binance");
   assert.equal(list.checkUsername("binanse").value, "binance");
-  assert.equal(list.checkDomain("acme-careers.com").value, "acme.com");
+  assert.equal(list.checkDomain("acme-careers.net").value, "acme.com");
   assert.equal(list.checkUsername(names[10]), null);
 });

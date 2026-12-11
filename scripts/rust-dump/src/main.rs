@@ -169,7 +169,7 @@ fn main() {
             Spec::new(&["Pavel Durov", "binance", "acme.com"]),
             s(&[
                 "Pаvel Durov Support", "b1nance_", "acme-login.net", "Pаvel Durov", "@b1nance_support",
-                "b1nance_support", "https://acme-careers.com/apply", "acme.com.evil.io", "Pavel Petrov",
+                "b1nance_support", "https://acme-careers.net/apply", "acme.com.evil.example", "Pavel Petrov",
                 "careers.acme.com",
             ]),
         ),
@@ -227,10 +227,10 @@ fn main() {
             s(&["Pavel Durov 👨\u{200d}💻\u{fe0f}", "علی\u{200c}رضا", "Pavel Du\u{200c}rov"]),
         ),
         (
-            Spec::new(&["acme.co.uk", "https://www.example.org/about", "hr@initech.com"]),
+            Spec::new(&["acme.co.uk", "https://www.example.org/about", "hr@example.net"]),
             s(&[
-                "acme.co.uk", "jobs.eu.acme.co.uk", "HTTPS://Example.ORG:443/x?y#z", "mail.initech.com",
-                "acme.org.uk", "acme.co.uk.example.net", "initech-careers.com", "", "acme", "10.0.0.1",
+                "acme.co.uk", "jobs.eu.acme.co.uk", "HTTPS://Example.ORG:443/x?y#z", "mail.example.net",
+                "acme.ltd.uk", "acme.co.uk.example.com", "example-careers.com", "", "acme", "10.0.0.1",
                 "http://[2001:db8::1]/", "a b.com", "...", "@",
             ]),
         ),
@@ -247,7 +247,7 @@ fn main() {
             Spec::new(&["Pavel Durov", "acme.com"]),
             s(&[
                 "Pаvel Durov", "Pave1 Durov", "Pavel Durov Support", "Pave1 Durov Support", "Pavel Durrov",
-                "Pavel Durrov Support", "acme.co", "acme-login.com", "acme-anything.com",
+                "Pavel Durrov Support", "acme.cm", "acme-login.com", "acme-anything.com",
                 "Pavel Durov Support Team Official 24",
             ]),
         ),
@@ -268,9 +268,9 @@ fn main() {
         (
             Spec::new(&["acme.com", "paypal.com"]),
             s(&[
-                "xn--pypal-4ve.com", "paypa1.com", "paypall.com", "acmejobs.net", "acme.co", "acme.de",
-                "http://acme.com.evil.io/x", "https://acme.com@evil.io/", "https://shop.acme.com/cart",
-                "macmeyer.com",
+                "xn--pypal-4ve.com", "paypa1.com", "paypall.com", "acmejobs.net", "acme.cm", "acme.de",
+                "http://acme.com.evil.example/x", "https://acme.com@evil.example/", "https://shop.acme.com/cart",
+                "macmeyer-demo.com",
             ]),
         ),
         (
@@ -290,8 +290,8 @@ fn main() {
         (
             Spec::new(&["Example Support", "example.com"]),
             s(&[
-                "Example  Support", "Examp1e Support", "example-support", "examp1e.com", "example.com.evil.io",
-                "https://example.com@evil.io/x", "support@examp1e.com", "examp1e_support",
+                "Example  Support", "Examp1e Support", "example-support", "examp1e.com", "example.com.evil.example",
+                "https://example.com@evil.example/x", "support@examp1e.com", "examp1e_support",
             ]),
         ),
     ];
@@ -338,8 +338,8 @@ fn main() {
     // registrable_domain on the cases of the host tests.
     for input in [
         "https://www.example.com/path?q=1#top", "HTTP://Example.COM:8080/", "//cdn.example.com/x",
-        "https://user:pass@example.com@evil.io/login", "example.com.", "example\u{3002}com", "  example.com/a/b  ",
-        "example.com\\@evil.io", "mailto://x@example.org", "", "http://", "http://[::1]/", "192.168.0.1",
+        "https://user:pass@example.com@evil.example/login", "example.com.", "example\u{3002}com", "  example.com/a/b  ",
+        "example.com\\@evil.example", "mailto://x@example.org", "", "http://", "http://[::1]/", "192.168.0.1",
         "http://10.0.0.1:80/x", "a..b", ".com.", "exa mple.com", "xn--abc-9.com", "\0\0:.:.", "a:b.com",
         "100%.com", "COM", "example.COM", "WwW.example.COM", "example", "example.example", "b.example.example",
         "a.b.example.example", "biz", "domain.biz", "b.domain.biz", "uk.com", "example.uk.com",

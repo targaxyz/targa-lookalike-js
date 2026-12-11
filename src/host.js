@@ -342,7 +342,7 @@ export function knownSuffix(host) {
 
 /**
  * The user information of a URL, when it reads as a host name itself:
- * "https://paypal.com@evil.io" shows the reader one domain and goes to another.
+ * "https://paypal.com@evil.example" shows the reader one domain and goes to another.
  */
 export function userinfoHost(input) {
   const text = takeChars(strip(input), MAX_INPUT_CHARS);

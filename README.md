@@ -32,8 +32,8 @@ protectedList.checkUsername("@b1nance_support").reasons.map((r) => r.code);
 // ["digit_substitution", "added_word"]
 
 // A fake employer domain: the brand plus a word. The brand in a subdomain.
-protectedList.checkDomain("https://acme-careers.com/apply").reasons[0].code; // "combined_domain"
-protectedList.checkDomain("acme.com.evil.io").reasons[0].code;               // "brand_in_subdomain"
+protectedList.checkDomain("https://acme-careers.net/apply").reasons[0].code; // "combined_domain"
+protectedList.checkDomain("acme.com.evil.example").reasons[0].code;               // "brand_in_subdomain"
 
 // Somebody else, and the real thing.
 protectedList.checkName("Pavel Petrov");       // null
@@ -77,14 +77,14 @@ It is on npm as [`targa-lookalike`](https://www.npmjs.com/package/targa-lookalik
 | Plain letters that read alike | "telegrarn" (rn/m), "vvhatsapp" (vv/w), "clurov" (cl/d), "paypaI" (capital I for l) | yes | yes | yes | `ascii_lookalike` |
 | A typo: a letter doubled, dropped, swapped, changed | "binnance", "telgram", "binanse" | yes | yes | yes | `typo` |
 | A word added | "Binance Support", "official_binance", "acme_hr" | yes | yes | | `added_word` |
-| The brand plus words, on a different domain | "acme-careers.com", "acmejobs.net", "login-acme.com" (acme.com) | | | yes | `combined_domain` |
+| The brand plus words, on a different domain | "acme-careers.net", "acmejobs.net", "login-acme.com" (acme.com) | | | yes | `combined_domain` |
 | Separators added, removed or moved | "b.i.n.a.n.c.e", "pavel.durov" for "pavel_durov", "pay-pal.com" | yes | yes | yes | `separators` |
 | Digits added at the ends | "binance24" | yes | yes | yes | `added_digits` |
 | Accents added or removed | "Pável", "telegrám.org" | yes | yes | yes | `accent_marks` |
 | Another way to write a letter | Persian "ی" for Arabic "ي", dotless "ı" for "i" | yes | yes | yes | `letter_variant` |
-| The same name under a different ending | "acme.co", "acme.net" (acme.com) | | | yes | `tld_swap` |
-| The brand as a subdomain of something else | "acme.com.evil.io", "acme.example.net" | | | yes | `brand_in_subdomain` |
-| The brand before the "@" of a link | "https://acme.com@evil.io" | | | yes | `brand_in_userinfo` |
+| The same name under a different ending | "acme.cm", "acme.com.co" (acme.com) | | | yes | `tld_swap` |
+| The brand as a subdomain of something else | "acme.com.evil.example", "acme.example.net" | | | yes | `brand_in_subdomain` |
+| The brand before the "@" of a link | "https://acme.com@evil.example" | | | yes | `brand_in_userinfo` |
 | An identical name, when you ask for it | "pavel durov" | yes | yes | | `identical` |
 
 Two more codes add detail: `mixed_script` (the candidate mixes scripts in one
@@ -214,7 +214,7 @@ where honest strings look the same:
 - **Words glued to short names.** "teammate" is not "mate" with a word added.
 - **Brand inside a longer word.** In a domain the brand must be the whole
   name, a whole hyphen-separated part, or the name with known words around
-  it. "macmeyer.com" does not contain "acme".
+  it. "macmeyer-demo.com" does not contain "acme".
 - **The same name under another ending** is often an unrelated company or a
   national site: `"low"`. It is `"medium"` only when the ending itself is one
   edit from the protected one (".co", ".cm" for ".com").
@@ -226,8 +226,8 @@ tests replay them with the same results as Rust:
 
 | File | Pairs | Result with the default settings |
 |---|---|---|
-| `test/innocent.json` | 499 honest pairs (177 names, 148 usernames, 174 domains) | 298 give no finding, 200 a `"low"` hint; 1 (0.2%) gives a `"medium"` finding and is marked as a known false alarm |
-| `test/lookalikes.json` | 447 copies (146 names, 140 usernames, 161 domains) in Latin, Cyrillic, Greek, Armenian, Arabic, Hebrew, Han, Japanese, Korean, Thai, Devanagari and Georgian | 442 (98.9%) are found with the expected main reason; 324 (72.5%) at `"medium"` or `"high"`; 5 are marked as known misses |
+| `test/data/innocent.json` | 499 honest pairs (177 names, 148 usernames, 174 domains) | 298 give no finding, 200 a `"low"` hint; 1 (0.2%) gives a `"medium"` finding and is marked as a known false alarm |
+| `test/data/lookalikes.json` | 447 copies (146 names, 140 usernames, 161 domains) in Latin, Cyrillic, Greek, Armenian, Arabic, Hebrew, Han, Japanese, Korean, Thai, Devanagari and Georgian | 442 (98.9%) are found with the expected main reason; 324 (72.5%) at `"medium"` or `"high"`; 5 are marked as known misses |
 
 The pairs were written by hand; they measure these rules, not traffic on a
 real platform.
@@ -421,8 +421,9 @@ npm test
 Python package (`python scripts/make-vectors.py`). `test/protected-vectors.json`
 holds 20,643 checks and 4,766 `registrableDomain` answers recorded from the
 Rust crate (`scripts/rust-dump`, run with `cargo run --release -- <path to
-targa-lookalike-rs>`); `test/innocent.json` and `test/lookalikes.json` are
-copied from the Rust crate. Regenerate them when the Rust crate changes.
+targa-lookalike-rs>`); `test/data/innocent.json` and `test/data/lookalikes.json` come
+from the shared Targa test data (`targa-testdata`), the same files the Rust crate
+replays. Regenerate them when the Rust crate changes.
 
 ## Development
 

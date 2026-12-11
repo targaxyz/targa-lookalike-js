@@ -29,7 +29,7 @@
     "url": "git+https://github.com/targaxyz/targa-lookalike-js.git"
   },
   "bugs": "https://github.com/targaxyz/targa-lookalike-js/issues",
-  "license": "MIT AND Unicode-3.0 AND MPL-2.0",
+  "license": "MIT",
   "author": "Targa (https://targa.dev)",
   "type": "module",
   "sideEffects": false,

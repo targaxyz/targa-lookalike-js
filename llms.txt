@@ -5,7 +5,7 @@
 ## When to use it
 
 - A chat app, dating app, job board or marketplace must spot an account whose display name or username copies its staff, admins or brand ("Pаvel Durov" with a Cyrillic а, "b1nance_support", "binance.official").
-- A link or e-mail domain copies a protected domain ("paypa1.com", "acme-careers.com", "acme.com.evil.io", "https://acme.com@evil.io", "xn--pypal-4ve.com").
+- A link or e-mail domain copies a protected domain ("paypa1.com", "acme-careers.net", "acme.com.evil.example", "https://acme.com@evil.example", "xn--pypal-4ve.com").
 - You need the registrable domain of a URL ("acme.co.uk" for "https://login.acme.co.uk/x") with the Public Suffix List.
 - You need whether two strings can pass for each other, the scripts a string uses, or whether it mixes scripts (UTS #39).
 
@@ -35,8 +35,8 @@ import { Protected, registrableDomain } from "targa-lookalike";
 const list = new Protected(["Pavel Durov", "binance", "acme.com"]);
 list.checkName("Pаvel Durov");          // { value: "Pavel Durov", confidence: "high", reasons: [{ code: "confusable_characters", ... }, ...] }
 list.checkUsername("@b1nance_support"); // reasons: digit_substitution, added_word
-list.checkDomain("https://acme-careers.com/apply"); // combined_domain, "medium"
-list.checkDomain("acme.com.evil.io");   // brand_in_subdomain, "high"
+list.checkDomain("https://acme-careers.net/apply"); // combined_domain, "medium"
+list.checkDomain("acme.com.evil.example");   // brand_in_subdomain, "high"
 list.checkDomain("careers.acme.com");   // null: a subdomain of a protected domain
 list.checkName("Pavel Petrov");         // null
 list.nameDetail("Pаvel Durov").score;   // 0.95
