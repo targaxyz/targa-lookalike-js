@@ -8,82 +8,12 @@
  */
 
 import * as data from "./data.js";
+import { casefold, confusables, decides, isDefaultIgnorable, lazy, NEUTRAL, scriptExtensions, scriptOf, strip, trimDots } from "./unicode.js";
+
+export { PUBLIC_SUFFIX_LIST_VERSION, Protected, REASON_CODES, registrableDomain, Detail } from "./protected.js";
 
 /** Unicode version of the bundled data. */
 export const UNICODE_VERSION = data.UNICODE_VERSION;
-
-// --- data tables, parsed once on first use ---------------------------------
-
-const lazy = (make) => {
-  let value;
-  return () => (value ??= make());
-};
-
-const codePoints = (field) => String.fromCodePoint(...field.split(".").map((h) => parseInt(h, 16)));
-
-/** "source:target.target,..." -> Map of character -> string. */
-const charMap = (packed) => {
-  const map = new Map();
-  for (const entry of packed.split(",")) {
-    const [src, dst] = entry.split(":");
-    map.set(String.fromCodePoint(parseInt(src, 16)), codePoints(dst));
-  }
-  return map;
-};
-
-/** "lo-hi:value,..." -> sorted ranges with a binary-search lookup. */
-const rangeMap = (packed, value) => {
-  const los = [];
-  const his = [];
-  const values = [];
-  for (const entry of packed.split(",")) {
-    const [span, v] = entry.split(":");
-    const [lo, hi] = span.split("-");
-    los.push(parseInt(lo, 16));
-    his.push(parseInt(hi ?? lo, 16));
-    values.push(value(v));
-  }
-  return (cp) => {
-    let a = 0;
-    let b = los.length - 1;
-    while (a <= b) {
-      const mid = (a + b) >> 1;
-      if (cp < los[mid]) b = mid - 1;
-      else if (cp > his[mid]) a = mid + 1;
-      else return values[mid];
-    }
-    return undefined;
-  };
-};
-
-const confusables = lazy(() => charMap(data.CONFUSABLES));
-const caseFolding = lazy(() => charMap(data.CASE_FOLDING));
-const ignorable = lazy(() => rangeMap(data.DEFAULT_IGNORABLE, () => true));
-const scriptTable = lazy(() => rangeMap(data.SCRIPTS, (v) => data.SCRIPT_NAMES[Number(v)]));
-const extensionTable = lazy(() =>
-  rangeMap(data.SCRIPT_EXTENSIONS, (v) => v.split(".").map((i) => data.SCRIPT_NAMES[Number(i)])),
-);
-
-const isDefaultIgnorable = (ch) => ignorable()(ch.codePointAt(0)) === true;
-
-/** Script property by long name, "Unknown" when unassigned. */
-const scriptOf = (ch) => scriptTable()(ch.codePointAt(0)) ?? "Unknown";
-
-/** Script_Extensions as long names; falls back to the Script property. */
-const scriptExtensions = (ch) => extensionTable()(ch.codePointAt(0)) ?? [scriptOf(ch)];
-
-/** Full Unicode case folding, so "PAVEL", "pavel" and "Straße"/"STRASSE" fall together. */
-const casefold = (s) => {
-  const table = caseFolding();
-  let out = "";
-  for (const ch of s) out += table.get(ch) ?? ch;
-  return out;
-};
-
-// Characters in these scripts are shared by many writing systems and never
-// decide which script a string is written in.
-const NEUTRAL = new Set(["Common", "Inherited"]);
-const decides = (script) => !NEUTRAL.has(script) && script !== "Unknown";
 
 // UTS #39 section 5.1: Han, Hiragana, Katakana, Hangul and Bopomofo are
 // written together in Chinese, Japanese and Korean, so they are augmented with
@@ -224,11 +154,6 @@ export function wholeScriptConfusables(s) {
 
 // --- domains -----------------------------------------------------------------
 
-// What Python's str.strip() removes, so both ports trim the same characters.
-const SPACE = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
-const TRIM = new RegExp(`^[${SPACE}]+|[${SPACE}]+$`, "g");
-const strip = (s) => s.replace(TRIM, "");
-
 /** Decode one punycode label body (RFC 3492); throws on malformed input. */
 function punycodeDecode(input) {
   const base = 36;
@@ -272,7 +197,7 @@ function punycodeDecode(input) {
 const DOTS = /[\u3002\uff0e\uff61]/g;
 
 function host(domain, fold = true) {
-  let name = strip(domain).replace(DOTS, ".").replace(/\.+$/, "");
+  let name = trimDots(strip(domain).replace(DOTS, "."));
   if (fold) name = casefold(name);
   return name
     .split(".")

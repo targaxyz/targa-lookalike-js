@@ -1,67 +1,55 @@
 # targa-lookalike (JavaScript / TypeScript)
 
-> JavaScript library that detects fake admins, copycat usernames, homoglyph names and look-alike domains. ES modules, TypeScript types, zero dependencies, Unicode data bundled, MIT. Node.js 18+, Deno, Bun, browsers. Built on Unicode UTS #39 (confusables). Install: `npm install targa-lookalike`. Import: `import { impersonates } from "targa-lookalike"`. Same behaviour as the Python package `targa-lookalike`.
+> JavaScript library that detects fake staff accounts, copycat usernames and look-alike domains against a list of names you protect, and explains each finding in plain words. ES modules, TypeScript types, Unicode data and the Public Suffix List bundled. One dependency: targa-finding (the shared result type). Node.js 18+, Deno, Bun, browsers. Install: `npm install targa-lookalike`. Import: `import { Protected } from "targa-lookalike"`. Same answers as the Rust crate `targa-lookalike` 0.3.0.
 
 ## When to use it
 
-- A Telegram (grammY, Telegraf), Discord or forum bot must spot a member whose username or display name copies an admin or a brand ("binance_support", "b1nance", "Pаvel" with a Cyrillic а).
-- You need to know whether two strings or two domains can pass for each other ("telegrarn.org" vs "telegram.org", punycode included).
-- You need the scripts a string uses, or whether it mixes scripts.
+- A chat app, dating app, job board or marketplace must spot an account whose display name or username copies its staff, admins or brand ("Pаvel Durov" with a Cyrillic а, "b1nance_support", "binance.official").
+- A link or e-mail domain copies a protected domain ("paypa1.com", "acme-careers.com", "acme.com.evil.io", "https://acme.com@evil.io", "xn--pypal-4ve.com").
+- You need the registrable domain of a URL ("acme.co.uk" for "https://login.acme.co.uk/x") with the Public Suffix List.
+- You need whether two strings can pass for each other, the scripts a string uses, or whether it mixes scripts (UTS #39).
 
-It compares strings only. It is not a spam filter and does not know which names are real.
+It compares strings only. It is not a spam filter and does not know which names are real: skip your real staff by account id or `allow`.
 
 ## API
 
-- `impersonates(name, protectedNames, { identical = false, maxDistance = 0, affixes } = {}) -> { protected, kind } | null`
-  `protectedNames` is an array of names to protect. `kind` is one of `"identical"` (only with `identical: true`), `"confusable"`, `"separator"`, `"affix"`, `"typo"` (only with `maxDistance >= 1`, names of 5+ characters). Case and a leading `@` are ignored. Compare account ids first so real admins do not match themselves.
-- `isConfusable(a, b, { ignoreCase = false } = {}) -> boolean`: same UTS #39 skeleton. Identical strings return true.
-- `isLookalikeDomain(a, b) -> boolean`: two different hosts with the same skeleton; decodes punycode. Pass host names, not URLs.
-- `skeleton(s) -> string`: the UTS #39 skeleton, for comparison only.
-- `skeletonDistance(a, b) -> number`: edit distance between skeletons (adjacent swaps count as one). No built-in threshold.
-- `scripts(s) -> Set<string>`: Unicode script names used ("Latin", "Cyrillic").
-- `mixedScript(s) -> boolean`: mixes scripts not normally written together.
-- `wholeScriptConfusables(s) -> Set<string>`: other scripts that could imitate every letter of `s`.
-- `DEFAULT_AFFIXES`: words ignored around a name by `impersonates`.
-- `UNICODE_VERSION`: version of the bundled Unicode data.
+- `new Protected(names, { maxTypoDistance = 1, affixes = Protected.DEFAULT_AFFIXES, allow = [], identical = false } = {})`: names, handles (with or without "@"), brands and domains in any mix. Domains are entries whose ending is in the Public Suffix List. Entries over 128 characters are skipped.
+  - `.checkName(s)`, `.checkUsername(s)`, `.checkDomain(hostOrUrl)` -> `Finding | null`: `{ kind: "lookalike", label: "name" | "username" | "domain", value: <protected entry>, confidence: "low" | "medium" | "high", reasons: [{ code, detail }] }`. No span or field; set them yourself.
+  - `.nameDetail(s)`, `.usernameDetail(s)`, `.domainDetail(s)` -> `Detail | null`: `{ protected, label, score (0..1, ranking aid), confidence, reasons }`, `.mainReason()`, `.toFinding()`.
+  - `.maxTypoDistance(n)`, `.affixes(words)`, `.allow(names)`, `.identical(on = true)`: return a new list.
+  - `.size`, `.len()`, `.isEmpty()`, `Protected.DEFAULT_AFFIXES`.
+- `REASON_CODES`: `brand_in_userinfo`, `brand_in_subdomain`, `confusable_characters`, `invisible_characters`, `digit_substitution`, `ascii_lookalike`, `typo`, `combined_domain`, `added_word`, `accent_marks`, `letter_variant`, `separators`, `tld_swap`, `added_digits`, `identical`, `mixed_script`, `punycode` (strongest first; a finding's first reason is the main one).
+- `registrableDomain(hostOrUrl) -> string | null`; `PUBLIC_SUFFIX_LIST_VERSION`.
+- `impersonates(name, protectedNames, { identical, maxDistance, affixes }) -> { protected, kind } | null`: the older one-call check, no reasons, no domains.
+- `isConfusable(a, b, { ignoreCase })`, `isLookalikeDomain(a, b)` (bare hosts), `skeleton(s)`, `skeletonDistance(a, b)`, `scripts(s) -> Set`, `mixedScript(s)`, `wholeScriptConfusables(s) -> Set`, `DEFAULT_AFFIXES`, `UNICODE_VERSION`.
+
+Confidence: act on "high" (look-alike or invisible characters, digits for letters, the brand inside another domain), review "medium" (added words, combined domains, spelled-out names), "low" is a hint (typos, digits at the end, another country's ending). Short entries and common first names stay "low" except for look-alike characters.
+
+Limits: candidates are cut at 128 characters; `checkDomain` reads at most 4,096 characters and accepts hosts of at most 255.
 
 ## Examples
 
 ```js
-import { impersonates, isConfusable, isLookalikeDomain, mixedScript, scripts } from "targa-lookalike";
+import { Protected, registrableDomain } from "targa-lookalike";
 
-const admins = ["binance", "Pavel Durov"];
-impersonates("binance_support", admins);                 // { protected: 'binance', kind: 'affix' }
-impersonates("b1nance", admins);                         // { protected: 'binance', kind: 'confusable' }
-impersonates("bin.ance", admins);                        // { protected: 'binance', kind: 'separator' }
-impersonates("binnance", admins, { maxDistance: 1 });    // { protected: 'binance', kind: 'typo' }
-impersonates("pavel durov", admins, { identical: true }); // { protected: 'Pavel Durov', kind: 'identical' }
-impersonates("alice", admins);                           // null
+const list = new Protected(["Pavel Durov", "binance", "acme.com"]);
+list.checkName("Pаvel Durov");          // { value: "Pavel Durov", confidence: "high", reasons: [{ code: "confusable_characters", ... }, ...] }
+list.checkUsername("@b1nance_support"); // reasons: digit_substitution, added_word
+list.checkDomain("https://acme-careers.com/apply"); // combined_domain, "medium"
+list.checkDomain("acme.com.evil.io");   // brand_in_subdomain, "high"
+list.checkDomain("careers.acme.com");   // null: a subdomain of a protected domain
+list.checkName("Pavel Petrov");         // null
+list.nameDetail("Pаvel Durov").score;   // 0.95
 
-isConfusable("Pаvel", "Pavel");                          // true (Cyrillic а)
-isLookalikeDomain("telegrarn.org", "telegram.org");      // true
-isLookalikeDomain("xn--pypal-4ve.com", "paypal.com");    // true
-mixedScript("Pаvel");                                    // true
-scripts("Pаvel");                                        // Set { 'Latin', 'Cyrillic' }
-```
-
-grammY: ban a new member whose name copies an admin.
-
-```js
-bot.on("message:new_chat_members", async (ctx) => {
-  const admins = await ctx.getChatAdministrators();
-  const adminIds = new Set(admins.map((a) => a.user.id));
-  const usernames = admins.map((a) => a.user.username).filter(Boolean);
-  for (const member of ctx.message.new_chat_members) {
-    if (adminIds.has(member.id)) continue;
-    if (impersonates(member.username ?? "", usernames)) await ctx.banChatMember(member.id);
-  }
-});
+const strict = list.allow(["binance_support"]).identical(true).maxTypoDistance(2);
+registrableDomain("https://login.acme.co.uk/x"); // "acme.co.uk"
 ```
 
 ## Links
 
 - Source: https://github.com/targaxyz/targa-lookalike-js
+- Rust version: https://github.com/targaxyz/targa-lookalike-rs (crates.io: targa-lookalike)
 - Python version: https://github.com/targaxyz/targa-lookalike-py (PyPI: targa-lookalike)
+- Shared result type: https://github.com/targaxyz/targa-finding-js (npm: targa-finding)
 - Try it in a browser: https://targa.dev/lookalike-checker
 - More open-source tools: https://targa.dev/developers
-- Made by Targa, the Telegram anti-spam bot: https://targa.dev

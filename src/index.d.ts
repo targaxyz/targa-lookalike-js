@@ -1,3 +1,7 @@
+import type { Confidence, Finding, Reason } from "targa-finding";
+
+export type { Confidence, Finding, Reason } from "targa-finding";
+
 /** Unicode version of the bundled data, for example "18.0.0". */
 export declare const UNICODE_VERSION: string;
 
@@ -56,3 +60,106 @@ export declare function impersonates(
   protectedNames: Iterable<string>,
   options?: ImpersonatesOptions,
 ): Match | null;
+
+// --- the protected list ------------------------------------------------------
+
+/** Every reason code a finding can carry, strongest evidence first. */
+export type ReasonCode =
+  | "brand_in_userinfo"
+  | "brand_in_subdomain"
+  | "confusable_characters"
+  | "invisible_characters"
+  | "digit_substitution"
+  | "ascii_lookalike"
+  | "typo"
+  | "combined_domain"
+  | "added_word"
+  | "accent_marks"
+  | "letter_variant"
+  | "separators"
+  | "tld_swap"
+  | "added_digits"
+  | "identical"
+  | "mixed_script"
+  | "punycode";
+
+/** Every reason code, strongest evidence first: a finding lists its reasons in this order. */
+export declare const REASON_CODES: readonly ReasonCode[];
+
+/** Snapshot of the bundled Public Suffix List: its VERSION line, for example "2026-12-08_20-45-04_UTC". */
+export declare const PUBLIC_SUFFIX_LIST_VERSION: string;
+
+/**
+ * The registrable domain of a host name or URL (the public suffix plus one
+ * label), lower-case with punycode decoded: "acme.co.uk" for
+ * "https://login.acme.co.uk/x". null when there is no domain name in the
+ * input or it is a public suffix itself.
+ */
+export declare function registrableDomain(hostOrUrl: string): string | null;
+
+export interface ProtectedOptions {
+  /** Edits that still count as a typo: 0 (off), 1 (the default) or 2. Larger values mean 2. */
+  maxTypoDistance?: number;
+  /** Replaces {@link Protected.DEFAULT_AFFIXES}; an empty list turns added words off. */
+  affixes?: Iterable<string>;
+  /** Names and domains that are fine: your real support handle, a regional site. */
+  allow?: Iterable<string>;
+  /** Also report a candidate equal to an entry, ignoring case. Default false. */
+  identical?: boolean;
+}
+
+/** A finding with a closeness score from 0 to 1 for ranking. The score is not a probability. */
+export declare class Detail {
+  /** The protected entry that was copied, exactly as given. */
+  readonly protected: string;
+  /** What was checked. */
+  readonly label: "name" | "username" | "domain";
+  /** How close the candidate is to the entry, 0 to 1 (the Rust crate's single-precision value). */
+  readonly score: number;
+  readonly confidence: Confidence;
+  /** Why, strongest evidence first. */
+  readonly reasons: Reason[];
+  /** The code of the main reason: the first one. */
+  mainReason(): string;
+  /** The same result as a Finding of kind "lookalike". */
+  toFinding(): Finding;
+}
+
+/**
+ * A list of names, usernames and domains to protect, indexed once so that
+ * many candidates can be checked quickly. Each check returns a Finding (kind
+ * "lookalike", the protected entry as `value`) or null. The option methods
+ * return a new list and leave the one they are called on unchanged.
+ */
+export declare class Protected {
+  /** The words looked for around a protected name: "support", "official", "team", "hr", "careers", "login", ... */
+  static readonly DEFAULT_AFFIXES: readonly string[];
+
+  constructor(names: Iterable<string>, options?: ProtectedOptions);
+
+  /** Returns a new list with typos within `edits` edits (0, 1 or 2). */
+  maxTypoDistance(edits: number): Protected;
+  /** Returns a new list with these affix words in place of {@link Protected.DEFAULT_AFFIXES}. */
+  affixes(words: Iterable<string>): Protected;
+  /** Returns a new list where these names and domains (and subdomains) are never findings. */
+  allow(names: Iterable<string>): Protected;
+  /** Returns a new list that also reports a candidate equal to an entry. */
+  identical(identical?: boolean): Protected;
+
+  /** Number of entries. */
+  readonly size: number;
+  /** Number of entries (the Rust name). */
+  len(): number;
+  /** True when the list has no entries. */
+  isEmpty(): boolean;
+
+  /** Does this display name copy an entry? Label "name". */
+  checkName(candidate: string): Finding | null;
+  /** Does this username (handle) copy an entry? Label "username". A leading "@" is ignored. */
+  checkUsername(candidate: string): Finding | null;
+  /** Does this domain (a host name or a URL) copy an entry? Label "domain". */
+  checkDomain(candidate: string): Finding | null;
+  nameDetail(candidate: string): Detail | null;
+  usernameDetail(candidate: string): Detail | null;
+  domainDetail(candidate: string): Detail | null;
+}

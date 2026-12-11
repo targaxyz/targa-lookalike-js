@@ -1,16 +1,24 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "targa-lookalike (JavaScript)",
-  "description": "Detect fake admins, copycat usernames, homoglyph names and look-alike domains in JavaScript and TypeScript (Unicode UTS #39 confusables, zero dependencies).",
+  "description": "Detect fake staff accounts, copycat usernames and look-alike domains in JavaScript and TypeScript against a list you protect: Unicode UTS #39 confusables, typos, added words, the Public Suffix List, with plain-language reasons.",
   "folders": [],
-  "excludeFolders": ["test", "scripts"],
-  "excludeFiles": ["src/data.js"],
+  "excludeFolders": [
+    "test",
+    "scripts"
+  ],
+  "excludeFiles": [
+    "src/data.js",
+    "src/psl.js"
+  ],
   "rules": [
-    "Import named functions: `import { impersonates, isConfusable } from \"targa-lookalike\"`. The package is ESM only.",
-    "Use impersonates(name, protectedNames) to check a username or display name against admins or brands; compare account ids first so real admins do not match themselves.",
-    "Pass { identical: true } only for display names of an account already known to be different.",
-    "isLookalikeDomain takes bare host names, not URLs.",
-    "isConfusable returns true for identical strings; check a !== b when looking for imitations.",
-    "scripts() and wholeScriptConfusables() return a Set, not an array."
+    "Import named exports: `import { Protected } from \"targa-lookalike\"`. The package is ESM only.",
+    "Build one `new Protected(names, options)` from everything you protect (staff names, handles, brands, domains) and reuse it; then call checkName for display names, checkUsername for handles and checkDomain for host names or URLs.",
+    "Each check returns a targa-finding Finding (kind \"lookalike\", value = the protected entry) or null. Act on confidence \"high\", review \"medium\", treat \"low\" as a hint.",
+    "The option methods (maxTypoDistance, affixes, allow, identical) return a new Protected; the original is unchanged.",
+    "Skip your real staff's accounts by account id, or put their handles and domains in `allow`; the checks compare strings and do not know who owns a name.",
+    "List your real domains: a name entry ('Acme') never makes 'acme.net' a finding.",
+    "nameDetail/usernameDetail/domainDetail return a Detail with a score from 0 to 1 for ranking; it is not a probability.",
+    "isConfusable returns true for identical strings; check a !== b when looking for imitations. scripts() and wholeScriptConfusables() return a Set."
   ]
 }

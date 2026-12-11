@@ -1,21 +1,25 @@
 {
   "name": "targa-lookalike",
-  "version": "0.2.1",
-  "description": "Detect fake admins, copycat usernames and look-alike domains: Unicode confusables, homoglyphs and mixed scripts (UTS #39). Zero dependencies.",
+  "version": "0.3.0",
+  "description": "Detect fake staff accounts, copycat usernames and look-alike domains against a list you protect, with plain-language reasons: Unicode confusables, homoglyphs, mixed scripts (UTS #39) and the Public Suffix List.",
   "keywords": [
     "unicode",
     "confusables",
     "homoglyph",
     "lookalike",
     "impersonation",
-    "telegram",
+    "typosquatting",
     "username",
+    "domain",
+    "public-suffix-list",
     "idn",
     "punycode",
     "uts39",
     "phishing",
     "spoofing",
     "anti-spam",
+    "moderation",
+    "telegram",
     "grammy",
     "telegraf"
   ],
@@ -25,7 +29,7 @@
     "url": "git+https://github.com/targaxyz/targa-lookalike-js.git"
   },
   "bugs": "https://github.com/targaxyz/targa-lookalike-js/issues",
-  "license": "MIT",
+  "license": "MIT AND Unicode-3.0 AND MPL-2.0",
   "author": "Targa (https://targa.dev)",
   "type": "module",
   "sideEffects": false,
@@ -44,6 +48,9 @@
   ],
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "targa-finding": "^0.1.0"
   },
   "scripts": {
     "test": "node --test",

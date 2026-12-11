@@ -1,0 +1,9 @@
+[package]
+name = "lookalike-dump"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+targa-lookalike = { path = "../../../targa-lookalike-rs", features = ["serde"] }
+serde_json = "1"
