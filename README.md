@@ -24,7 +24,7 @@ strings can pass for each other, using the public data and methods of
 
 Zero dependencies, ES modules, TypeScript types included, Unicode data bundled.
 Runs in Node.js 18+, Deno, Bun and browsers. It is the JavaScript port of the
-Python package [`targa-lookalike`](https://github.com/targaxyz/targa-lookalike)
+Python package [`targa-lookalike`](https://github.com/targaxyz/targa-lookalike-py)
 and gives the same answers: the tests replay 8,000 results recorded from the
 Python version.
 

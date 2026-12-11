@@ -61,7 +61,7 @@ bot.on("message:new_chat_members", async (ctx) => {
 ## Links
 
 - Source: https://github.com/targaxyz/targa-lookalike-js
-- Python version: https://github.com/targaxyz/targa-lookalike (PyPI: targa-lookalike)
+- Python version: https://github.com/targaxyz/targa-lookalike-py (PyPI: targa-lookalike)
 - Try it in a browser: https://targa.dev/lookalike-checker
 - More open-source tools: https://targa.dev/developers
 - Made by Targa, the Telegram anti-spam bot: https://targa.dev
